@@ -1,0 +1,6 @@
+{
+  "name": "NOVA AI",
+  "description": "Next-generation cognitive intelligence workspace anchored by resilience, cosmic exploration, limitless synthesis, and African precision craft.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
