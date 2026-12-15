@@ -20,7 +20,7 @@ const firebaseConfig: FirebaseConfigType = {
   storageBucket: configJson.storageBucket,
   messagingSenderId: configJson.messagingSenderId,
   appId: configJson.appId,
-  firestoreDatabaseId: configJson.firestoreDatabaseId || 'ai-studio-novaai-3bbd4f52-a3eb-4e0f-8440-ad7685cfeef5',
+  firestoreDatabaseId: configJson.firestoreDatabaseId,
 };
 
 let app: FirebaseApp;
