@@ -5,15 +5,15 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Type } from '@google/genai';
-import { AiModelRegistry } from './ai/registry';
-import { NovaAiEngine } from './ai/engine';
-import type { RoleModelPreferences } from './ai/types';
-import { EcosystemStore, type WorkspaceProject } from './persistence/store';
-import { UserAuthService, type AuthedUserRequest } from './auth/userSession';
-import { AgentOrchestrator } from './agent/orchestrator';
-import { WorkflowEngine } from './workflows/engine';
-import { UniversalSearchService, type SearchScope } from './search/service';
-import { QualityEvaluatorService } from './quality/evaluator';
+import { AiModelRegistry } from './ai/registry.ts';
+import { NovaAiEngine } from './ai/engine.ts';
+import type { RoleModelPreferences } from './ai/types.ts';
+import { EcosystemStore, type WorkspaceProject } from './persistence/store.ts';
+import { UserAuthService, type AuthedUserRequest } from './auth/userSession.ts';
+import { AgentOrchestrator } from './agent/orchestrator.ts';
+import { WorkflowEngine } from './workflows/engine.ts';
+import { UniversalSearchService, type SearchScope } from './search/service.ts';
+import { QualityEvaluatorService } from './quality/evaluator.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -798,7 +798,9 @@ export function createNovaApp(options: { enableVite?: boolean; dataFilePath?: st
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Tool execution failed.';
-      res.status(message.includes('GEMINI_API_KEY') ? 400 : 500).json({ error: message });
+      res
+        .status(message.includes('GEMINI_API_KEY') || message.includes('GROQ_API_KEY') ? 400 : 500)
+        .json({ error: message });
     }
   });
 

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import type { NovaAiEngine } from '../ai/engine';
-import type { RoleModelPreferences } from '../ai/types';
+import type { NovaAiEngine } from '../ai/engine.ts';
+import type { RoleModelPreferences } from '../ai/types.ts';
 import type {
   EcosystemStore,
   WorkflowDefinition,
@@ -9,7 +9,7 @@ import type {
   WorkflowNodeCategory,
   WorkflowNodeExecutionLog,
   WorkflowRunRecord,
-} from '../persistence/store';
+} from '../persistence/store.ts';
 
 const ALLOWED_NODE_CATEGORIES = new Set<WorkflowNodeCategory>([
   'ai_prompt',
@@ -27,16 +27,29 @@ const ALLOWED_NODE_CATEGORIES = new Set<WorkflowNodeCategory>([
 ]);
 
 export class WorkflowEngine {
+  private readonly store: EcosystemStore;
+  private readonly aiEngine: NovaAiEngine;
+  private readonly recordAudit: (
+    actor: string,
+    action: string,
+    target: string,
+    severity?: 'Info' | 'Warning' | 'Critical'
+  ) => void;
+
   constructor(
-    private readonly store: EcosystemStore,
-    private readonly aiEngine: NovaAiEngine,
-    private readonly recordAudit: (
+    store: EcosystemStore,
+    aiEngine: NovaAiEngine,
+    recordAudit: (
       actor: string,
       action: string,
       target: string,
       severity?: 'Info' | 'Warning' | 'Critical'
     ) => void
-  ) {}
+  ) {
+    this.store = store;
+    this.aiEngine = aiEngine;
+    this.recordAudit = recordAudit;
+  }
 
   public listWorkflows(ownerId: string): WorkflowDefinition[] {
     return this.store.data.workflows.filter((w) => w.ownerId === ownerId);

@@ -7,15 +7,21 @@ import type {
   RoleModelPreferences,
   RouteResolution,
   ToolRouteEntry,
-} from './types';
+} from './types.ts';
 
 export function isGeminiKeyConfigured(): boolean {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(key && key.trim().length > 0 && key !== 'MY_GEMINI_API_KEY');
 }
 
+export function isGroqKeyConfigured(): boolean {
+  const key = process.env.GROQ_API_KEY;
+  return Boolean(key && key.trim().length > 0 && key !== 'MY_GROQ_API_KEY');
+}
+
 export function createInitialProviders(): ProviderConfigEntry[] {
   const configured = isGeminiKeyConfigured();
+  const groqConfigured = isGroqKeyConfigured();
   return [
     {
       id: 'google-gemini',
@@ -49,6 +55,19 @@ export function createInitialProviders(): ProviderConfigEntry[] {
       supportedCapabilities: ['search', 'text'],
     },
     {
+      id: 'groq',
+      name: 'Groq Cloud (Free Tier)',
+      adapter: 'OpenAI-Compatible REST',
+      status: groqConfigured ? 'Connected' : 'Unconfigured',
+      endpoint: 'https://api.groq.com/openai/v1',
+      keyConfigured: groqConfigured,
+      uptimePercent: groqConfigured ? 99.95 : 0,
+      supportedCapabilities: ['text', 'streaming', 'code', 'reasoning'],
+      lastError: groqConfigured
+        ? undefined
+        : 'GROQ_API_KEY not configured in Settings > Secrets',
+    },
+    {
       id: 'openrouter-external',
       name: 'OpenRouter External Gateway',
       adapter: 'OpenAI-Compatible REST',
@@ -64,15 +83,20 @@ export function createInitialProviders(): ProviderConfigEntry[] {
 
 export function createInitialModels(): ModelRegistryEntry[] {
   const configured = isGeminiKeyConfigured();
+  const groqConfigured = isGroqKeyConfigured();
   const baseAvailability = configured ? 'operational' : 'unavailable';
+  const groqAvailability = groqConfigured ? 'operational' : 'unavailable';
   const missingReason = configured
     ? undefined
     : 'Configure GEMINI_API_KEY in Settings > Secrets to activate this model.';
+  const missingGroqReason = groqConfigured
+    ? undefined
+    : 'Configure GROQ_API_KEY in Settings > Secrets (free at console.groq.com) to activate this model.';
 
   return [
     {
       id: 'gemini-4-hydrogen',
-      displayName: 'Gemini 4 Hydrogen',
+      displayName: 'Gemini 4 Hydrogen (Flash Latest)',
       providerId: 'google-gemini',
       providerName: 'Google Gemini API',
       capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
@@ -88,6 +112,32 @@ export function createInitialModels(): ModelRegistryEntry[] {
       costPer1kInputUsd: 0.00015,
       costPer1kOutputUsd: 0.0006,
       latencyMs: 620,
+      requests24h: 0,
+      inputTokens24h: 0,
+      outputTokens24h: 0,
+      estimatedCost24hUsd: 0,
+      rateLimitRpm: 120,
+    },
+    {
+      id: 'gemini-flash-latest',
+      apiModelId: 'gemini-4-hydrogen',
+      defaultThinkingLevel: 'MEDIUM',
+      displayName: 'Gemini Flash Latest',
+      providerId: 'google-gemini',
+      providerName: 'Google Gemini API',
+      capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
+      roles: ['primary', 'reasoning', 'creative', 'coding', 'verification'],
+      availability: baseAvailability,
+      unavailableReason: missingReason,
+      enabled: true,
+      isDefault: false,
+      requiresPaidKey: false,
+      verified: configured,
+      contextLimitTokens: 1000000,
+      supportsStreaming: true,
+      costPer1kInputUsd: 0.00015,
+      costPer1kOutputUsd: 0.0006,
+      latencyMs: 580,
       requests24h: 0,
       inputTokens24h: 0,
       outputTokens24h: 0,
@@ -165,6 +215,32 @@ export function createInitialModels(): ModelRegistryEntry[] {
       outputTokens24h: 0,
       estimatedCost24hUsd: 0,
       rateLimitRpm: 240,
+    },
+    {
+      id: 'gemini-3.5-deep-reasoning',
+      apiModelId: 'gemini-3.5-flash-lite',
+      defaultThinkingLevel: 'HIGH',
+      displayName: 'Gemini 3.5 Pro Reasoning',
+      providerId: 'google-gemini',
+      providerName: 'Google Gemini API',
+      capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
+      roles: ['reasoning', 'coding', 'primary', 'verification', 'creative'],
+      availability: baseAvailability,
+      unavailableReason: missingReason,
+      enabled: true,
+      isDefault: false,
+      requiresPaidKey: false,
+      verified: configured,
+      contextLimitTokens: 1000000,
+      supportsStreaming: true,
+      costPer1kInputUsd: 0.000075,
+      costPer1kOutputUsd: 0.0003,
+      latencyMs: 540,
+      requests24h: 0,
+      inputTokens24h: 0,
+      outputTokens24h: 0,
+      estimatedCost24hUsd: 0,
+      rateLimitRpm: 180,
     },
     {
       id: 'gemini-3.8-flash-tts',
@@ -283,6 +359,54 @@ export function createInitialModels(): ModelRegistryEntry[] {
       estimatedCost24hUsd: 0,
       rateLimitRpm: 30,
     },
+    {
+      id: 'llama-3.3-70b-versatile',
+      displayName: 'Llama 3.3 70B Versatile (Groq Free)',
+      providerId: 'groq',
+      providerName: 'Groq Cloud (Free Tier)',
+      capabilities: ['text', 'streaming', 'code', 'reasoning', 'image-svg'],
+      roles: ['primary', 'reasoning', 'coding', 'creative', 'verification'],
+      availability: groqAvailability,
+      unavailableReason: missingGroqReason,
+      enabled: true,
+      isDefault: false,
+      requiresPaidKey: false,
+      verified: groqConfigured,
+      contextLimitTokens: 128000,
+      supportsStreaming: true,
+      costPer1kInputUsd: 0,
+      costPer1kOutputUsd: 0,
+      latencyMs: 240,
+      requests24h: 0,
+      inputTokens24h: 0,
+      outputTokens24h: 0,
+      estimatedCost24hUsd: 0,
+      rateLimitRpm: 30,
+    },
+    {
+      id: 'llama-3.1-8b-instant',
+      displayName: 'Llama 3.1 8B Instant (Groq Free)',
+      providerId: 'groq',
+      providerName: 'Groq Cloud (Free Tier)',
+      capabilities: ['text', 'streaming', 'code', 'reasoning'],
+      roles: ['primary', 'coding', 'verification'],
+      availability: groqAvailability,
+      unavailableReason: missingGroqReason,
+      enabled: true,
+      isDefault: false,
+      requiresPaidKey: false,
+      verified: groqConfigured,
+      contextLimitTokens: 128000,
+      supportsStreaming: true,
+      costPer1kInputUsd: 0,
+      costPer1kOutputUsd: 0,
+      latencyMs: 140,
+      requests24h: 0,
+      inputTokens24h: 0,
+      outputTokens24h: 0,
+      estimatedCost24hUsd: 0,
+      rateLimitRpm: 30,
+    },
   ];
 }
 
@@ -395,13 +519,27 @@ export class AiModelRegistry {
 
   refreshKeyStatus() {
     const configured = isGeminiKeyConfigured();
+    const groqConfigured = isGroqKeyConfigured();
     for (const p of this.providers) {
       if (p.id === 'openrouter-external') {
         p.keyConfigured = false;
         p.status = 'Unconfigured';
         continue;
       }
+      if (p.id === 'groq') {
+        p.keyConfigured = groqConfigured;
+        p.uptimePercent = groqConfigured ? 99.95 : 0;
+        if (!groqConfigured) {
+          p.status = 'Unconfigured';
+          p.lastError = 'GROQ_API_KEY not configured in Settings > Secrets';
+        } else if (p.status === 'Unconfigured') {
+          p.status = 'Connected';
+          p.lastError = undefined;
+        }
+        continue;
+      }
       p.keyConfigured = configured;
+      p.uptimePercent = configured ? 99.98 : 0;
       if (!configured) {
         p.status = 'Unconfigured';
         p.lastError = 'GEMINI_API_KEY not configured';
@@ -413,6 +551,19 @@ export class AiModelRegistry {
 
     for (const m of this.models) {
       if (m.requiresPaidKey) continue;
+      if (m.providerId === 'groq') {
+        if (!groqConfigured) {
+          m.availability = 'unavailable';
+          m.verified = false;
+          m.unavailableReason =
+            'Configure GROQ_API_KEY in Settings > Secrets (free at console.groq.com) to activate this model.';
+        } else if (m.availability === 'unavailable') {
+          m.availability = 'operational';
+          m.verified = true;
+          m.unavailableReason = undefined;
+        }
+        continue;
+      }
       if (!configured) {
         m.availability = 'unavailable';
         m.verified = false;

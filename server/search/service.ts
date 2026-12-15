@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { EcosystemStore } from '../persistence/store';
+import type { EcosystemStore } from '../persistence/store.ts';
 
 export type SearchScope =
   | 'all'
@@ -21,7 +21,11 @@ export interface UniversalSearchHit {
 }
 
 export class UniversalSearchService {
-  constructor(private readonly store: EcosystemStore) {}
+  private readonly store: EcosystemStore;
+
+  constructor(store: EcosystemStore) {
+    this.store = store;
+  }
 
   private buildSnippet(text: string, query: string): string {
     const clean = text.replace(/\s+/g, ' ').trim();

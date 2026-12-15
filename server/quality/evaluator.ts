@@ -1,14 +1,17 @@
 import crypto from 'crypto';
 import { Type } from '@google/genai';
-import type { NovaAiEngine } from '../ai/engine';
-import type { RoleModelPreferences } from '../ai/types';
-import type { EcosystemStore, QualityEvaluationRecord } from '../persistence/store';
+import type { NovaAiEngine } from '../ai/engine.ts';
+import type { RoleModelPreferences } from '../ai/types.ts';
+import type { EcosystemStore, QualityEvaluationRecord } from '../persistence/store.ts';
 
 export class QualityEvaluatorService {
-  constructor(
-    private readonly store: EcosystemStore,
-    private readonly aiEngine: NovaAiEngine
-  ) {}
+  private readonly store: EcosystemStore;
+  private readonly aiEngine: NovaAiEngine;
+
+  constructor(store: EcosystemStore, aiEngine: NovaAiEngine) {
+    this.store = store;
+    this.aiEngine = aiEngine;
+  }
 
   public async evaluate(params: {
     ownerId?: string;

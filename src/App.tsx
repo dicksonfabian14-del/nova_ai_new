@@ -23,7 +23,7 @@ import { UtilityView } from './components/UtilityView';
 import { Footer } from './components/Footer';
 import { WorkspaceAuthGate } from './components/WorkspaceAuthGate';
 import { EntryAuthPortal } from './components/EntryAuthPortal';
-import { auth, onAuthStateChanged, signOutUser } from './firebase';
+import { auth, onAuthStateChanged, resolveFirebaseUserEmail, signOutUser } from './firebase';
 import { ROUTE_TO_THEME } from './styles/toolThemes';
 import { getCategoryByRoute } from './data/categories';
 import { ThemeProvider, useThemeControl } from './context/ThemeContext';
@@ -58,7 +58,7 @@ const INITIAL_MEMORIES: MemoryEntry[] = [
 const FALLBACK_MODEL_LIST: ModelRegistryEntry[] = [
   {
     id: 'gemini-4-hydrogen',
-    displayName: 'Gemini 4 Hydrogen',
+    displayName: 'Gemini 4 Hydrogen (Flash Latest)',
     providerId: 'google-gemini',
     providerName: 'Google Gemini API',
     capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
@@ -70,6 +70,42 @@ const FALLBACK_MODEL_LIST: ModelRegistryEntry[] = [
     latencyMs: 0,
     requests24h: 0,
     rateLimitRpm: 120,
+  },
+  {
+    id: 'gemini-flash-latest',
+    apiModelId: 'gemini-4-hydrogen',
+    defaultThinkingLevel: 'MEDIUM',
+    displayName: 'Gemini Flash Latest',
+    providerId: 'google-gemini',
+    providerName: 'Google Gemini API',
+    capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
+    roles: ['primary', 'reasoning', 'creative', 'coding', 'verification'],
+    availability: 'operational',
+    enabled: true,
+    isDefault: false,
+    contextLimitTokens: 1000000,
+    supportsStreaming: true,
+    latencyMs: 0,
+    requests24h: 0,
+    rateLimitRpm: 120,
+  },
+  {
+    id: 'gemini-3.5-deep-reasoning',
+    apiModelId: 'gemini-3.5-flash-lite',
+    defaultThinkingLevel: 'HIGH',
+    displayName: 'Gemini 3.5 Pro Reasoning',
+    providerId: 'google-gemini',
+    providerName: 'Google Gemini API',
+    capabilities: ['text', 'streaming', 'code', 'reasoning', 'search', 'vision', 'image-svg'],
+    roles: ['reasoning', 'coding', 'primary', 'verification', 'creative'],
+    availability: 'operational',
+    enabled: true,
+    isDefault: false,
+    contextLimitTokens: 1000000,
+    supportsStreaming: true,
+    latencyMs: 0,
+    requests24h: 0,
+    rateLimitRpm: 180,
   },
   {
     id: 'gemini-3.5-flash-lite',
@@ -85,6 +121,38 @@ const FALLBACK_MODEL_LIST: ModelRegistryEntry[] = [
     latencyMs: 0,
     requests24h: 0,
     rateLimitRpm: 240,
+  },
+  {
+    id: 'llama-3.3-70b-versatile',
+    displayName: 'Llama 3.3 70B Versatile (Groq Free)',
+    providerId: 'groq',
+    providerName: 'Groq Cloud (Free Tier)',
+    capabilities: ['text', 'streaming', 'code', 'reasoning', 'image-svg'],
+    roles: ['primary', 'reasoning', 'coding', 'creative', 'verification'],
+    availability: 'operational',
+    enabled: true,
+    isDefault: false,
+    contextLimitTokens: 128000,
+    supportsStreaming: true,
+    latencyMs: 0,
+    requests24h: 0,
+    rateLimitRpm: 30,
+  },
+  {
+    id: 'llama-3.1-8b-instant',
+    displayName: 'Llama 3.1 8B Instant (Groq Free)',
+    providerId: 'groq',
+    providerName: 'Groq Cloud (Free Tier)',
+    capabilities: ['text', 'streaming', 'code', 'reasoning'],
+    roles: ['primary', 'coding', 'verification'],
+    availability: 'operational',
+    enabled: true,
+    isDefault: false,
+    contextLimitTokens: 128000,
+    supportsStreaming: true,
+    latencyMs: 0,
+    requests24h: 0,
+    rateLimitRpm: 30,
   },
 ];
 
@@ -275,14 +343,18 @@ function NovaShell({
   // Synchronize Google authentication state from Firebase if signed in
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser && fbUser.email && !userToken) {
+      const resolvedEmail = resolveFirebaseUserEmail(fbUser);
+      if (fbUser && resolvedEmail && !userToken) {
         try {
           const res = await fetch('/api/auth/google', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: fbUser.email,
-              name: fbUser.displayName || fbUser.email.split('@')[0],
+              email: resolvedEmail,
+              name:
+                fbUser.displayName ||
+                fbUser.providerData?.find((p) => p?.displayName)?.displayName ||
+                resolvedEmail.split('@')[0],
             }),
           });
           if (res.ok) {

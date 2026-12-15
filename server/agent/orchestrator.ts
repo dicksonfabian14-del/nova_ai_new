@@ -1,12 +1,12 @@
 import crypto from 'crypto';
 import { Type } from '@google/genai';
-import type { NovaAiEngine } from '../ai/engine';
-import type { ModelRole, RoleModelPreferences } from '../ai/types';
+import type { NovaAiEngine } from '../ai/engine.ts';
+import type { ModelRole, RoleModelPreferences } from '../ai/types.ts';
 import type {
   AgentExecutionRecord,
   AgentStepRecord,
   EcosystemStore,
-} from '../persistence/store';
+} from '../persistence/store.ts';
 
 const MAX_AGENT_STEPS = 8;
 const ALLOWED_AGENT_TOOLS = new Set([
@@ -25,16 +25,29 @@ const SENSITIVE_PATTERN =
   /\b(publish|post publicly|send email|email|delete|remove|drop|financial|payment|transfer|wire|deploy|external|export pdf|pdf|approve|submit)\b/i;
 
 export class AgentOrchestrator {
+  private readonly store: EcosystemStore;
+  private readonly aiEngine: NovaAiEngine;
+  private readonly recordAudit: (
+    actor: string,
+    action: string,
+    target: string,
+    severity?: 'Info' | 'Warning' | 'Critical'
+  ) => void;
+
   constructor(
-    private readonly store: EcosystemStore,
-    private readonly aiEngine: NovaAiEngine,
-    private readonly recordAudit: (
+    store: EcosystemStore,
+    aiEngine: NovaAiEngine,
+    recordAudit: (
       actor: string,
       action: string,
       target: string,
       severity?: 'Info' | 'Warning' | 'Critical'
     ) => void
-  ) {}
+  ) {
+    this.store = store;
+    this.aiEngine = aiEngine;
+    this.recordAudit = recordAudit;
+  }
 
   private assertOwnership(runId: string, ownerId: string): AgentExecutionRecord {
     const run = this.store.data.agentRuns.find((r) => r.id === runId);

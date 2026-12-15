@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
-import type { EcosystemStore, WorkspaceUserRecord } from '../persistence/store';
+import type { EcosystemStore, WorkspaceUserRecord } from '../persistence/store.ts';
 
 export interface UserSessionPayload {
   sub: string;
@@ -18,10 +18,13 @@ export class UserAuthService {
   private readonly revokedJtis = new Set<string>();
   private readonly rateMap = new Map<string, { count: number; resetAt: number }>();
 
-  constructor(
-    private readonly store: EcosystemStore,
-    private readonly sessionSecret: string
-  ) {}
+  private readonly store: EcosystemStore;
+  private readonly sessionSecret: string;
+
+  constructor(store: EcosystemStore, sessionSecret: string) {
+    this.store = store;
+    this.sessionSecret = sessionSecret;
+  }
 
   public hashPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
     const salt = existingSalt || crypto.randomBytes(16).toString('hex');

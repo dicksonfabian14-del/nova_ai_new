@@ -22,6 +22,8 @@ export type ModelAvailability =
 
 export interface ModelRegistryEntry {
   id: string;
+  apiModelId?: string;
+  defaultThinkingLevel?: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH';
   displayName: string;
   providerId: string;
   providerName: string;

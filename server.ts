@@ -1,4 +1,4 @@
-import { createNovaApp } from './server/app';
+import { createNovaApp } from './server/app.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 

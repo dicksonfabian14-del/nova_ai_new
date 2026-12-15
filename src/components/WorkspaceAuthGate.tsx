@@ -92,9 +92,7 @@ export function WorkspaceAuthGate({
     setLoading(true);
     setError(null);
     try {
-      const googleUser = await signInWithGoogle();
-      const userEmail = googleUser.email;
-      const userName = googleUser.displayName || userEmail?.split('@')[0] || 'Google User';
+      const { email: userEmail, displayName: userName } = await signInWithGoogle();
       if (!userEmail) throw new Error('Google account did not return a valid email.');
       const res = await fetch('/api/auth/google', {
         method: 'POST',

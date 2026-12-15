@@ -3,6 +3,10 @@
   "appId": "1:464961778566:web:f554ff4cfd48202e35b207",
   "apiKey": "AIzaSyA8aUlcoajWJ5C94nS9zIGQ1cBvSaK1S8c",
   "authDomain": "analog-veld-cv9wh.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-novaainew-11857b8e-279a-46ed-9138-7a5717b6ca78",
   "storageBucket": "analog-veld-cv9wh.firebasestorage.app",
-  "messagingSenderId": "464961778566"
+  "messagingSenderId": "464961778566",
+  "measurementId": "",
+  "oAuthClientId": "464961778566-pc16ovk4g2r63e3ohcikv7fnnlap214c.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
 }
