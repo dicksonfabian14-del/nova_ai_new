@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from 'firebase/auth';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from 'firebase/firestore';
 import configJson from '../firebase-applet-config.json';
 
 export interface FirebaseConfigType {
@@ -13,14 +13,18 @@ export interface FirebaseConfigType {
   firestoreDatabaseId?: string;
 }
 
+// Prefer Vercel/Vite environment variables, while retaining the checked-in
+// config as a fallback for local development and existing deployments.
+const env = import.meta.env;
+
 const firebaseConfig: FirebaseConfigType = {
-  apiKey: configJson.apiKey,
-  authDomain: configJson.authDomain,
-  projectId: configJson.projectId,
-  storageBucket: configJson.storageBucket,
-  messagingSenderId: configJson.messagingSenderId,
-  appId: configJson.appId,
-  firestoreDatabaseId: configJson.firestoreDatabaseId,
+  apiKey: env.VITE_FIREBASE_API_KEY || configJson.apiKey,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || configJson.authDomain,
+  projectId: env.VITE_FIREBASE_PROJECT_ID || configJson.projectId,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || configJson.storageBucket,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || configJson.messagingSenderId,
+  appId: env.VITE_FIREBASE_APP_ID || configJson.appId,
+  firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || configJson.firestoreDatabaseId,
 };
 
 let app: FirebaseApp;
