@@ -38,17 +38,24 @@ export function Footer({ onNavigate, workspaceUser }: FooterProps) {
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('chat')}
+            onClick={() => onNavigate('settings')}
             className="transition-colors hover:text-[#F3F7FF]"
           >
-            AI Chat
+            Settings
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('research')}
+            onClick={() => onNavigate('billing')}
             className="transition-colors hover:text-[#F3F7FF]"
           >
-            Deep Research
+            Subscription &amp; Billing
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('help')}
+            className="transition-colors hover:text-[#F3F7FF]"
+          >
+            Help &amp; Support
           </button>
           {isAdminEmail(workspaceUser?.email) && (
             <button

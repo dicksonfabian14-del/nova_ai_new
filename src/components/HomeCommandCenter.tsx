@@ -8,28 +8,29 @@ import {
   Clock,
   Sparkles,
   File as FileIcon,
-  Bot,
-  FolderKanban,
-  Workflow,
   Search,
 } from 'lucide-react';
 import { AI_TOOLS, RECOMMENDED_CAPABILITIES, getToolById } from '../data/tools';
-import { ROUTE_TO_THEME, TOOL_THEMES } from '../styles/toolThemes';
+import { NOVA_CATEGORIES, type CategoryToolItem } from '../data/categories';
+import { TOOL_THEMES } from '../styles/toolThemes';
 import { useNovaTheme } from '../context/ThemeContext';
-import type {
-  AttachmentItem,
-  ConversationThread,
-  EcosystemRoute,
-  ModelRegistryEntry,
-  RoleModelPreferences,
-  ThemeId,
-  ToolId,
+import {
+  isAdminEmail,
+  type ActiveRoute,
+  type AttachmentItem,
+  type CategoryRoute,
+  type ConversationThread,
+  type ModelRegistryEntry,
+  type RoleModelPreferences,
+  type ToolId,
+  type WorkspaceUser,
 } from '../types/nova';
 import { readFileAsAttachment, formatBytes } from '../utils/fileReader';
-import { TOOL_ICONS } from './HamburgerDrawer';
 import { WatermarkLayer } from './WatermarkLayer';
 import { ThemeMotif } from './ThemeMotif';
 import { ModelSelector } from './ModelSelector';
+import { CATEGORY_ICONS, CATEGORY_TOOL_ICONS } from './CategoryIcon';
+import type { AdminTab } from './admin/AdminDashboard';
 
 interface HomeCommandCenterProps {
   models: ModelRegistryEntry[];
@@ -41,13 +42,16 @@ interface HomeCommandCenterProps {
   onToggleMemory: () => void;
   memoryCount: number;
   recentThreads: ConversationThread[];
+  workspaceUser: WorkspaceUser | null;
   onSubmitPrompt: (payload: {
     prompt: string;
     toolId: ToolId;
     attachments: AttachmentItem[];
   }) => void;
   onSelectTool: (toolId: ToolId) => void;
-  onSelectEcosystem: (route: EcosystemRoute) => void;
+  onSelectCategory: (route: CategoryRoute) => void;
+  onNavigate: (route: ActiveRoute, adminTab?: AdminTab) => void;
+  onOpenAuth: () => void;
   onOpenThread: (threadId: string) => void;
 }
 
@@ -61,19 +65,24 @@ export function HomeCommandCenter({
   onToggleMemory,
   memoryCount,
   recentThreads,
+  workspaceUser,
   onSubmitPrompt,
   onSelectTool,
-  onSelectEcosystem,
+  onSelectCategory,
+  onNavigate,
+  onOpenAuth,
   onOpenThread,
 }: HomeCommandCenterProps) {
   const [prompt, setPrompt] = useState('');
   const [targetTool, setTargetTool] = useState<ToolId>('chat');
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const [toolSearch, setToolSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const heroTheme = useNovaTheme('milky-way');
   const saturnTheme = useNovaTheme('saturn');
   const tanzaniteTheme = useNovaTheme('tanzanite');
+  const isAdmin = isAdminEmail(workspaceUser?.email);
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -107,6 +116,37 @@ export function HomeCommandCenter({
       dispatchPrompt();
     }
   };
+
+  const handleSearchResultClick = (tool: CategoryToolItem, categoryRoute: CategoryRoute) => {
+    if (tool.actionKind === 'auth-modal') {
+      onOpenAuth();
+      return;
+    }
+    if (tool.actionKind === 'model-router') {
+      onSelectCategory(categoryRoute);
+      return;
+    }
+    if (tool.route) {
+      onNavigate(tool.route, tool.adminTab as AdminTab | undefined);
+    }
+  };
+
+  const trimmedSearch = toolSearch.trim().toLowerCase();
+  const matchingTools = trimmedSearch
+    ? NOVA_CATEGORIES.flatMap((cat) =>
+        cat.tools
+          .filter((t) => {
+            if (t.requiresAdmin && !isAdmin) return false;
+            return (
+              t.name.toLowerCase().includes(trimmedSearch) ||
+              t.shortDesc.toLowerCase().includes(trimmedSearch) ||
+              t.keywords.some((kw) => kw.includes(trimmedSearch)) ||
+              cat.name.toLowerCase().includes(trimmedSearch)
+            );
+          })
+          .map((t) => ({ tool: t, category: cat }))
+      )
+    : [];
 
   const hour = new Date().getHours();
   const greeting =
@@ -309,155 +349,177 @@ export function HomeCommandCenter({
         </div>
       </section>
 
-      {/* Autonomous & Workspace Ecosystem Launchers */}
+      {/* Consolidated 8 Main Categories + Quick Tool Search */}
       <section>
-        <div>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F3F7FF]">
-            NOVA Intelligence Ecosystem
-          </h2>
-          <p className="mt-1 text-sm text-[#9CB0D4]">
-            Autonomous task planning, persistent project vaults, visual automation, and unified workspace search.
-          </p>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              {
-                id: 'agent',
-                name: 'NOVA Agent Mode',
-                desc: 'Decompose complex goals into multi-step plans with approval checkpoints.',
-                themeId: ROUTE_TO_THEME.agent,
-                icon: Bot,
-              },
-              {
-                id: 'workspace',
-                name: 'NOVA Workspace',
-                desc: 'Organize persistent projects, files, notes, tasks, and documents.',
-                themeId: ROUTE_TO_THEME.workspace,
-                icon: FolderKanban,
-              },
-              {
-                id: 'automation',
-                name: 'Automation Studio',
-                desc: 'Build drag-and-drop node pipelines with branching & approval gates.',
-                themeId: ROUTE_TO_THEME.automation,
-                icon: Workflow,
-              },
-              {
-                id: 'search',
-                name: 'Universal Search',
-                desc: 'Search instantaneously across owned projects, chats, files, and outputs.',
-                themeId: ROUTE_TO_THEME.search,
-                icon: Search,
-              },
-            ] as {
-              id: EcosystemRoute;
-              name: string;
-              desc: string;
-              themeId: ThemeId;
-              icon: typeof Bot;
-            }[]
-          ).map((item) => {
-            const Icon = item.icon;
-            const tTheme = TOOL_THEMES[item.themeId];
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectEcosystem(item.id)}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 text-left transition-all duration-200 hover:-translate-y-0.5"
-                style={{
-                  background: tTheme.surfaceBackground,
-                  border: `1px solid ${tTheme.cardBorder}`,
-                  boxShadow: tTheme.cardShadow,
-                }}
-              >
-                <WatermarkLayer themeId={item.themeId} />
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#080D1B]"
-                    style={{ color: tTheme.accentHex }}
-                  >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" style={{ color: tTheme.accentHex }} aria-hidden="true" />
-                </div>
-                <div className="relative z-10 mt-4">
-                  <h3 className="font-display text-base font-bold" style={{ color: tTheme.primaryText }}>
-                    {item.name}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: tTheme.secondaryText }}>
-                    {item.desc}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Quick-Access AI Tool Cards — Each card previews its own distinct dark theme */}
-      <section>
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F3F7FF]">
-              AI Studios &amp; Capabilities
+              NOVA AI OS Categories
             </h2>
             <p className="mt-1 text-sm text-[#9CB0D4]">
-              Twelve specialized studios, each tailored with its own dark visual identity and model route.
+              All intelligence studios, autonomous agents, workspaces, security controls, and integrations organized into eight core hubs.
             </p>
           </div>
-          <span className="hidden sm:inline font-mono text-xs text-[#9CB0D4] tabular-nums">
-            12 Active Modules
-          </span>
+
+          <div className="relative w-full sm:w-80">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CB0D4]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={toolSearch}
+              onChange={(e) => setToolSearch(e.target.value)}
+              placeholder="Find any tool (e.g. Code, Notes, Voice, RBAC)..."
+              aria-label="Search tools on Command Center"
+              className="w-full rounded-xl border border-white/15 bg-[#0A1022]/90 py-2.5 pl-9 pr-3 text-xs text-[#F3F7FF] placeholder:text-[#9CB0D4]/65 focus:border-[#22D3EE] focus:outline-none"
+            />
+          </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {AI_TOOLS.map((tool) => {
-            const Icon = TOOL_ICONS[tool.id];
-            const tTheme = TOOL_THEMES[tool.themeId];
-            return (
+        {/* Instant Search Results Panel when user searches */}
+        {trimmedSearch && (
+          <div className="mt-5 rounded-2xl border border-white/12 bg-[#080D1B]/90 p-5 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <p className="text-xs font-semibold text-[#9CB0D4]">
+                Matching Tools for "{toolSearch}" ({matchingTools.length})
+              </p>
               <button
-                key={tool.id}
                 type="button"
-                onClick={() => onSelectTool(tool.id)}
+                onClick={() => setToolSearch('')}
+                className="text-xs font-semibold text-[#22D3EE] hover:underline"
+              >
+                Clear search
+              </button>
+            </div>
+
+            {matchingTools.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#9CB0D4]">
+                No matching tools found. Try searching for Chat, Research, Workspace, Image, Voice, Code, Data, or Automation.
+              </p>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {matchingTools.map(({ tool, category }) => {
+                  const ToolIcon = CATEGORY_TOOL_ICONS[tool.icon];
+                  const tTheme = TOOL_THEMES[tool.themeId];
+                  return (
+                    <button
+                      key={`${category.id}-${tool.id}`}
+                      type="button"
+                      onClick={() => handleSearchResultClick(tool, category.route)}
+                      className="flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all hover:-translate-y-0.5"
+                      style={{
+                        background: tTheme.surfaceBackground,
+                        borderColor: tTheme.cardBorder,
+                      }}
+                    >
+                      <span
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#080D1B]"
+                        style={{ color: tTheme.accentHex }}
+                      >
+                        <ToolIcon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-[10px] font-bold uppercase" style={{ color: tTheme.accentHex }}>
+                          {category.number} · {category.shortName}
+                        </p>
+                        <p className="text-sm font-bold truncate" style={{ color: tTheme.primaryText }}>
+                          {tool.name}
+                        </p>
+                        <p className="mt-0.5 text-xs line-clamp-2" style={{ color: tTheme.secondaryText }}>
+                          {tool.shortDesc}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 8 Category Cards */}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {NOVA_CATEGORIES.map((category) => {
+            const CatIcon = CATEGORY_ICONS[category.id];
+            const cTheme = TOOL_THEMES[category.themeId];
+            const availableTools = category.tools.filter((t) => !t.requiresAdmin || isAdmin);
+
+            return (
+              <div
+                key={category.id}
                 className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 text-left transition-all duration-200 hover:-translate-y-0.5"
                 style={{
-                  background: tTheme.surfaceBackground,
-                  border: `1px solid ${tTheme.cardBorder}`,
-                  boxShadow: tTheme.cardShadow,
+                  background: cTheme.surfaceBackground,
+                  border: `1px solid ${cTheme.cardBorder}`,
+                  boxShadow: cTheme.cardShadow,
                 }}
               >
-                <WatermarkLayer themeId={tool.themeId} />
+                <WatermarkLayer themeId={category.themeId} />
 
-                <div className="relative z-10 flex items-start justify-between gap-3">
-                  <span
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#080D1B]"
-                    style={{ color: tTheme.accentHex }}
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#080D1B]"
+                      style={{ color: cTheme.accentHex }}
+                    >
+                      <CatIcon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span
+                      className="font-mono text-xs font-bold tabular-nums"
+                      style={{ color: cTheme.accentHex }}
+                    >
+                      {category.number}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(category.route)}
+                    className="mt-4 block w-full text-left"
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-semibold" style={{ color: tTheme.secondaryText }}>
-                    {tool.category}
-                  </span>
+                    <h3 className="font-display text-base font-bold" style={{ color: cTheme.primaryText }}>
+                      {category.name}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: cTheme.secondaryText }}>
+                      {category.shortDesc}
+                    </p>
+                  </button>
+
+                  {/* Quick tool links inside each category card */}
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {availableTools.slice(0, 4).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => handleSearchResultClick(t, category.route)}
+                        className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors hover:brightness-125"
+                        style={{
+                          backgroundColor: 'rgba(8, 12, 24, 0.72)',
+                          borderColor: cTheme.chipBorder,
+                          color: cTheme.primaryText,
+                        }}
+                      >
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="relative z-10 mt-5">
-                  <h3
-                    className="font-display text-base font-bold transition-colors"
-                    style={{ color: tTheme.primaryText }}
+                <div className="relative z-10 mt-4 border-t border-white/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(category.route)}
+                    className="inline-flex w-full items-center justify-between text-xs font-semibold transition-opacity hover:opacity-100 opacity-90"
+                    style={{ color: cTheme.accentHex }}
                   >
-                    {tool.name}
-                  </h3>
-                  <p
-                    className="mt-1 text-xs leading-relaxed"
-                    style={{ color: tTheme.secondaryText }}
-                  >
-                    {tool.shortDesc}
-                  </p>
+                    <span>
+                      Explore {category.shortName} ({availableTools.length})
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

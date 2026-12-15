@@ -1,6 +1,7 @@
 import { Menu, Plus, Home, LogIn } from 'lucide-react';
 import type { ActiveRoute, WorkspaceUser } from '../types/nova';
 import { getToolById } from '../data/tools';
+import { getCategoryByRoute, getCategoryForRoute } from '../data/categories';
 import { ROUTE_TO_THEME } from '../styles/toolThemes';
 import { useNovaTheme } from '../context/ThemeContext';
 
@@ -8,6 +9,7 @@ interface TopNavProps {
   activeRoute: ActiveRoute;
   onOpenMenu: () => void;
   onNavigateHome: () => void;
+  onSelectRoute: (route: ActiveRoute) => void;
   onNewSession: () => void;
   workspaceUser: WorkspaceUser | null;
   onOpenAuth: () => void;
@@ -18,22 +20,30 @@ export function TopNav({
   activeRoute,
   onOpenMenu,
   onNavigateHome,
+  onSelectRoute,
   onNewSession,
   workspaceUser,
   onOpenAuth,
   onSignOut,
 }: TopNavProps) {
   const theme = useNovaTheme(ROUTE_TO_THEME[activeRoute] ?? 'milky-way');
-  const ECOSYSTEM_LABELS: Record<string, string> = {
+  const ROUTE_LABELS: Record<string, string> = {
     home: 'Command Center',
     admin: 'Admin Control Center',
     agent: 'NOVA Agent Mode',
     workspace: 'NOVA Workspace',
     automation: 'Automation Studio',
     search: 'Universal Search',
+    settings: 'Settings',
+    billing: 'Subscription & Billing',
+    help: 'Help & Support',
   };
+  const directCategory = getCategoryByRoute(activeRoute);
+  const parentCategory = !directCategory ? getCategoryForRoute(activeRoute) : undefined;
   const currentLabel =
-    ECOSYSTEM_LABELS[activeRoute] ?? getToolById(activeRoute as Parameters<typeof getToolById>[0]).name;
+    directCategory?.name ??
+    ROUTE_LABELS[activeRoute] ??
+    getToolById(activeRoute as Parameters<typeof getToolById>[0]).name;
 
   return (
     <header
@@ -103,6 +113,20 @@ export function TopNav({
             <Home className="h-3.5 w-3.5" style={{ color: theme.accentHex }} aria-hidden="true" />
             <span>OS Home</span>
           </button>
+          {parentCategory && (
+            <>
+              <span aria-hidden="true" className="opacity-35">
+                /
+              </span>
+              <button
+                type="button"
+                onClick={() => onSelectRoute(parentCategory.route)}
+                className="transition-opacity hover:opacity-100 opacity-85 whitespace-nowrap"
+              >
+                {parentCategory.shortName}
+              </button>
+            </>
+          )}
           <span aria-hidden="true" className="opacity-35">
             /
           </span>

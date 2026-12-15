@@ -34,7 +34,7 @@ import type { AdminOverviewPayload, ThemeId } from '../../types/nova';
 import { WatermarkLayer } from '../WatermarkLayer';
 import { ThemeMotif } from '../ThemeMotif';
 
-type AdminTab =
+export type AdminTab =
   | 'overview'
   | 'ecosystem'
   | 'users'
@@ -82,7 +82,7 @@ const ALL_PERMISSIONS = [
   'settings:manage',
 ];
 
-export function AdminDashboard() {
+export function AdminDashboard({ initialTab }: { initialTab?: AdminTab }) {
   const theme = useNovaTheme('quantum-grid');
   const {
     settings: themeSettings,
@@ -111,7 +111,13 @@ export function AdminDashboard() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [overview, setOverview] = useState<AdminOverviewPayload | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);

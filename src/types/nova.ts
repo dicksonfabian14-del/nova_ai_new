@@ -14,7 +14,29 @@ export type ToolId =
 
 export type EcosystemRoute = 'agent' | 'workspace' | 'automation' | 'search';
 
-export type ActiveRoute = 'home' | ToolId | EcosystemRoute | 'admin';
+export type CategoryId =
+  | 'intelligence'
+  | 'agents'
+  | 'workspace-hub'
+  | 'creative'
+  | 'developer'
+  | 'automation-hub'
+  | 'security'
+  | 'connect';
+
+export type CategoryRoute =
+  | 'cat-intelligence'
+  | 'cat-agents'
+  | 'cat-workspace'
+  | 'cat-creative'
+  | 'cat-developer'
+  | 'cat-automation'
+  | 'cat-security'
+  | 'cat-connect';
+
+export type UtilityRoute = 'settings' | 'billing' | 'help';
+
+export type ActiveRoute = 'home' | ToolId | EcosystemRoute | CategoryRoute | UtilityRoute | 'admin';
 
 export type ThemeId =
   | 'nyegere'

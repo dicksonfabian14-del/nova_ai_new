@@ -13,23 +13,26 @@ import { VoiceStudio } from './components/studios/VoiceStudio';
 import { DataFileStudio } from './components/studios/DataFileStudio';
 import { ResearchCodeDocStudio } from './components/studios/ResearchCodeDocStudio';
 import { MemoryStudio } from './components/studios/MemoryStudio';
-import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AdminDashboard, type AdminTab } from './components/admin/AdminDashboard';
 import { AgentModeStudio } from './components/ecosystem/AgentModeStudio';
 import { WorkspaceStudio } from './components/ecosystem/WorkspaceStudio';
 import { AutomationStudio } from './components/ecosystem/AutomationStudio';
 import { UniversalSearchView } from './components/ecosystem/UniversalSearchView';
+import { CategoryView } from './components/CategoryView';
+import { UtilityView } from './components/UtilityView';
 import { Footer } from './components/Footer';
 import { WorkspaceAuthGate } from './components/WorkspaceAuthGate';
 import { EntryAuthPortal } from './components/EntryAuthPortal';
 import { auth, onAuthStateChanged, signOutUser } from './firebase';
 import { ROUTE_TO_THEME } from './styles/toolThemes';
+import { getCategoryByRoute } from './data/categories';
 import { ThemeProvider, useThemeControl } from './context/ThemeContext';
 import { isAdminEmail } from './types/nova';
 import type {
   ActiveRoute,
   AttachmentItem,
+  CategoryRoute,
   ConversationThread,
-  EcosystemRoute,
   MemoryEntry,
   ModelRegistryEntry,
   RoleModelPreferences,
@@ -144,6 +147,7 @@ function NovaShell({
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('overview');
 
   const [threads, setThreads] = useState<ConversationThread[]>(() => {
     try {
@@ -301,7 +305,10 @@ function NovaShell({
     }));
   };
 
-  const navigate = (route: ActiveRoute) => {
+  const navigate = (route: ActiveRoute, adminTab?: AdminTab) => {
+    if (adminTab) {
+      setAdminInitialTab(adminTab);
+    }
     setActiveRoute(route);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -411,6 +418,7 @@ function NovaShell({
         activeRoute={activeRoute}
         onOpenMenu={() => setDrawerOpen(true)}
         onNavigateHome={() => navigate('home')}
+        onSelectRoute={navigate}
         onNewSession={handleCreateThread}
         workspaceUser={workspaceUser}
         onOpenAuth={() => setAuthModalOpen(true)}
@@ -422,6 +430,7 @@ function NovaShell({
         activeRoute={activeRoute}
         onClose={() => setDrawerOpen(false)}
         onSelectRoute={navigate}
+        onOpenAuth={() => setAuthModalOpen(true)}
         workspaceUser={workspaceUser}
       />
 
@@ -461,16 +470,53 @@ function NovaShell({
             onToggleMemory={() => setUseMemory((v) => !v)}
             memoryCount={memories.length}
             recentThreads={threads}
+            workspaceUser={workspaceUser}
             onSubmitPrompt={handleSubmitFromHome}
             onSelectTool={(toolId) => {
               setToolSeed({ prompt: '', attachments: [] });
               navigate(toolId);
             }}
-            onSelectEcosystem={(route: EcosystemRoute) => navigate(route)}
+            onSelectCategory={(route: CategoryRoute) => navigate(route)}
+            onNavigate={navigate}
+            onOpenAuth={() => setAuthModalOpen(true)}
             onOpenThread={(id) => {
               setActiveThreadId(id);
               navigate('chat');
             }}
+          />
+        )}
+
+        {getCategoryByRoute(activeRoute) && (
+          <CategoryView
+            category={getCategoryByRoute(activeRoute)!}
+            workspaceUser={workspaceUser}
+            models={models}
+            selectedModelId={selectedModelId}
+            onSelectModel={handleSelectModel}
+            preferences={modelPreferences}
+            onUpdatePreferences={setModelPreferences}
+            useMemory={useMemory}
+            onToggleMemory={() => setUseMemory((v) => !v)}
+            memoryCount={memories.length}
+            onNavigate={navigate}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onSignOut={handleUserSignOut}
+          />
+        )}
+
+        {(activeRoute === 'settings' || activeRoute === 'billing' || activeRoute === 'help') && (
+          <UtilityView
+            route={activeRoute}
+            workspaceUser={workspaceUser}
+            models={models}
+            selectedModelId={selectedModelId}
+            onSelectModel={handleSelectModel}
+            preferences={modelPreferences}
+            onUpdatePreferences={setModelPreferences}
+            useMemory={useMemory}
+            onToggleMemory={() => setUseMemory((v) => !v)}
+            memoryCount={memories.length}
+            onNavigate={navigate}
           />
         )}
 
@@ -613,7 +659,7 @@ function NovaShell({
           />
         )}
 
-        {activeRoute === 'admin' && <AdminDashboard />}
+        {activeRoute === 'admin' && <AdminDashboard initialTab={adminInitialTab} />}
       </main>
 
       <Footer onNavigate={navigate} workspaceUser={workspaceUser} />

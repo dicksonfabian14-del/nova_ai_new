@@ -635,6 +635,17 @@ export const ROUTE_TO_THEME: Record<ActiveRoute, ThemeId> = {
   summarizer: 'solar-corona',
   automation: 'cyber-emerald',
   search: 'cyber-emerald',
+  'cat-intelligence': 'milky-way',
+  'cat-agents': 'saturn',
+  'cat-workspace': 'nyegere',
+  'cat-creative': 'tanzanite',
+  'cat-developer': 'nyegere',
+  'cat-automation': 'cyber-emerald',
+  'cat-security': 'quantum-grid',
+  'cat-connect': 'aurora-pulse',
+  settings: 'milky-way',
+  billing: 'solar-corona',
+  help: 'saturn',
 };
 
 export function getThemeForRoute(route: ActiveRoute, overrideThemeId?: ThemeId | null): ToolThemeTokens {
