@@ -4,6 +4,7 @@ import type { ThemeId, WorkspaceUser } from '../types/nova';
 import { TOOL_THEMES } from '../styles/toolThemes';
 import { WatermarkLayer } from './WatermarkLayer';
 import { ThemeMotif } from './ThemeMotif';
+import { signInWithGoogle } from '../firebase';
 
 interface WorkspaceAuthGateProps {
   themeId: ThemeId;
@@ -87,6 +88,29 @@ export function WorkspaceAuthGate({
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const googleUser = await signInWithGoogle();
+      const userEmail = googleUser.email;
+      const userName = googleUser.displayName || userEmail?.split('@')[0] || 'Google User';
+      if (!userEmail) throw new Error('Google account did not return a valid email.');
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail, name: userName }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Google authentication failed.');
+      onAuthenticated(data.token, data.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[560px] px-4 py-10 sm:px-6">
       <div
@@ -116,8 +140,53 @@ export function WorkspaceAuthGate({
             agents, and workflows stay strictly isolated to you.
           </p>
 
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-3 rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold transition-all duration-150 hover:bg-white/10 shadow-sm cursor-pointer"
+              style={{
+                borderColor: theme.cardBorder,
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                color: theme.primaryText,
+              }}
+            >
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.15C3.15 21.32 7.23 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.18C.43 8.12 0 9.82 0 12s.43 3.88 1.18 5.4l4.09-3.16z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.18 6.6l4.09 3.15c.95-2.85 3.6-4.96 6.73-4.96z"
+                />
+              </svg>
+              <span>Sign in with Google Device Account</span>
+            </button>
+            <div className="relative my-4 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-white/10" />
+              </div>
+              <span
+                className="relative px-3 text-[10px] uppercase tracking-wider text-[#9CB0D4]"
+                style={{ backgroundColor: '#0D152C' }}
+              >
+                Or sign in with email
+              </span>
+            </div>
+          </div>
+
           <div
-            className="mt-5 flex rounded-xl border p-1"
+            className="flex rounded-xl border p-1"
             style={{ borderColor: theme.cardBorder, backgroundColor: theme.inputBg }}
           >
             <button

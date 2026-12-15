@@ -1,5 +1,5 @@
-import { Menu, Plus, Home } from 'lucide-react';
-import type { ActiveRoute } from '../types/nova';
+import { Menu, Plus, Home, LogIn } from 'lucide-react';
+import type { ActiveRoute, WorkspaceUser } from '../types/nova';
 import { getToolById } from '../data/tools';
 import { ROUTE_TO_THEME } from '../styles/toolThemes';
 import { useNovaTheme } from '../context/ThemeContext';
@@ -9,6 +9,9 @@ interface TopNavProps {
   onOpenMenu: () => void;
   onNavigateHome: () => void;
   onNewSession: () => void;
+  workspaceUser: WorkspaceUser | null;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
 }
 
 export function TopNav({
@@ -16,6 +19,9 @@ export function TopNav({
   onOpenMenu,
   onNavigateHome,
   onNewSession,
+  workspaceUser,
+  onOpenAuth,
+  onSignOut,
 }: TopNavProps) {
   const theme = useNovaTheme(ROUTE_TO_THEME[activeRoute] ?? 'milky-way');
   const ECOSYSTEM_LABELS: Record<string, string> = {
@@ -111,8 +117,46 @@ export function TopNav({
           </span>
         </div>
 
-        {/* Zone 3: Single Primary Action */}
+        {/* Zone 3: User Auth & Primary Action */}
         <div className="flex items-center gap-2.5 shrink-0">
+          {workspaceUser ? (
+            <div
+              className="hidden sm:flex items-center gap-2 rounded-xl border bg-[#0E1528] px-3 py-1.5 shadow-sm"
+              style={{ borderColor: theme.cardBorder }}
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="text-left">
+                <p className="text-xs font-semibold leading-tight truncate max-w-[120px]" style={{ color: theme.primaryText }}>
+                  {workspaceUser.name}
+                </p>
+                <p className="text-[10px] text-[#9CB0D4] truncate max-w-[120px]">
+                  {workspaceUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="ml-2 rounded-lg bg-white/6 px-2 py-1 text-[11px] font-semibold text-[#9CB0D4] hover:bg-rose-950/60 hover:text-white transition-colors"
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-150 hover:bg-white/10"
+              style={{
+                borderColor: theme.cardBorder,
+                backgroundColor: 'rgba(255,255,255,0.05)',
+                color: theme.primaryText,
+              }}
+            >
+              <LogIn className="h-4 w-4" style={{ color: theme.accentHex }} aria-hidden="true" />
+              <span>Sign In / Up</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onNewSession}

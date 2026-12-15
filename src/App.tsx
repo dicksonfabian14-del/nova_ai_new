@@ -19,8 +19,12 @@ import { WorkspaceStudio } from './components/ecosystem/WorkspaceStudio';
 import { AutomationStudio } from './components/ecosystem/AutomationStudio';
 import { UniversalSearchView } from './components/ecosystem/UniversalSearchView';
 import { Footer } from './components/Footer';
+import { WorkspaceAuthGate } from './components/WorkspaceAuthGate';
+import { EntryAuthPortal } from './components/EntryAuthPortal';
+import { auth, onAuthStateChanged, signOutUser } from './firebase';
 import { ROUTE_TO_THEME } from './styles/toolThemes';
 import { ThemeProvider, useThemeControl } from './context/ThemeContext';
+import { isAdminEmail } from './types/nova';
 import type {
   ActiveRoute,
   AttachmentItem,
@@ -35,6 +39,7 @@ import type {
 
 const THREADS_KEY = 'nova_ai_threads_v2';
 const MEMORY_KEY = 'nova_ai_memory_v2';
+const AUTH_SESSION_KEY = 'nova_auth_session_v2';
 
 const INITIAL_MEMORIES: MemoryEntry[] = [
   {
@@ -107,9 +112,37 @@ function NovaShell({
   });
   const [useMemory, setUseMemory] = useState(true);
 
-  // Workspace user auth token stays strictly in React memory (never localStorage)
-  const [userToken, setUserToken] = useState<string | null>(null);
-  const [workspaceUser, setWorkspaceUser] = useState<WorkspaceUser | null>(null);
+  // User session state: unauthenticated by default so all users must register or sign in before web opens
+  const [userToken, setUserToken] = useState<string | null>(() => {
+    try {
+      const raw = localStorage.getItem(AUTH_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.token && parsed.token !== 'guest-token') {
+          return parsed.token;
+        }
+      }
+    } catch {
+      // Ignore parse error
+    }
+    return null;
+  });
+
+  const [workspaceUser, setWorkspaceUser] = useState<WorkspaceUser | null>(() => {
+    try {
+      const raw = localStorage.getItem(AUTH_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.user && parsed.user?.id !== 'usr-guest') {
+          return parsed.user;
+        }
+      }
+    } catch {
+      // Ignore parse error
+    }
+    return null;
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   const [threads, setThreads] = useState<ConversationThread[]>(() => {
@@ -202,21 +235,63 @@ function NovaShell({
     return () => window.clearTimeout(timer);
   }, [threads, userToken]);
 
+  useEffect(() => {
+    const handleOpenAuth = () => setAuthModalOpen(true);
+    window.addEventListener('nova-open-auth', handleOpenAuth);
+    return () => window.removeEventListener('nova-open-auth', handleOpenAuth);
+  }, []);
+
   const handleUserAuthenticated = (token: string, user: WorkspaceUser) => {
     setUserToken(token);
     setWorkspaceUser(user);
+    try {
+      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ token, user }));
+    } catch {
+      // Ignore quota error
+    }
   };
 
   const handleUserSignOut = () => {
-    if (userToken) {
+    if (userToken && userToken !== 'guest-token') {
       void fetch('/api/auth/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${userToken}` },
       }).catch(() => {});
     }
+    void signOutUser().catch(() => {});
     setUserToken(null);
     setWorkspaceUser(null);
+    try {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // Ignore error
+    }
   };
+
+  // Synchronize Google authentication state from Firebase if signed in
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser && fbUser.email && !userToken) {
+        try {
+          const res = await fetch('/api/auth/google', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: fbUser.email,
+              name: fbUser.displayName || fbUser.email.split('@')[0],
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            handleUserAuthenticated(data.token, data.user);
+          }
+        } catch {
+          // Ignore best-effort auto-sign-in
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, [userToken]);
 
   const handleSelectModel = (modelId: string) => {
     setSelectedModelId(modelId);
@@ -230,6 +305,12 @@ function NovaShell({
     setActiveRoute(route);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (activeRoute === 'admin' && !isAdminEmail(workspaceUser?.email)) {
+      setActiveRoute('home');
+    }
+  }, [activeRoute, workspaceUser]);
 
   const handleSubmitFromHome = ({
     prompt,
@@ -314,6 +395,10 @@ function NovaShell({
 
   const activeTheme = resolveTheme(ROUTE_TO_THEME[activeRoute] ?? 'milky-way');
 
+  if (!userToken || !workspaceUser) {
+    return <EntryAuthPortal onAuthenticated={handleUserAuthenticated} />;
+  }
+
   return (
     <div
       className="flex min-h-screen flex-col transition-colors duration-700"
@@ -327,6 +412,9 @@ function NovaShell({
         onOpenMenu={() => setDrawerOpen(true)}
         onNavigateHome={() => navigate('home')}
         onNewSession={handleCreateThread}
+        workspaceUser={workspaceUser}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onSignOut={handleUserSignOut}
       />
 
       <HamburgerDrawer
@@ -334,7 +422,32 @@ function NovaShell({
         activeRoute={activeRoute}
         onClose={() => setDrawerOpen(false)}
         onSelectRoute={navigate}
+        workspaceUser={workspaceUser}
       />
+
+      {authModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+          <div className="relative w-full max-w-[520px] my-auto">
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(false)}
+              className="absolute right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#10182E] text-white hover:border-[#22D3EE]"
+            >
+              ✕
+            </button>
+            <WorkspaceAuthGate
+              themeId={ROUTE_TO_THEME[activeRoute] ?? 'milky-way'}
+              moduleTitle="NOVA AI Account Center"
+              moduleDescription="Sign in or create a secure workspace account to sync your projects, documents, and autonomous agent tasks."
+              user={workspaceUser}
+              onAuthenticated={(token, user) => {
+                handleUserAuthenticated(token, user);
+                setAuthModalOpen(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       <main className="flex-1">
         {activeRoute === 'home' && (
@@ -503,7 +616,7 @@ function NovaShell({
         {activeRoute === 'admin' && <AdminDashboard />}
       </main>
 
-      <Footer onNavigate={navigate} />
+      <Footer onNavigate={navigate} workspaceUser={workspaceUser} />
     </div>
   );
 }

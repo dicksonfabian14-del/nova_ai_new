@@ -591,3 +591,14 @@ export interface AdminOverviewPayload {
   };
 }
 
+export const AUTHORIZED_ADMIN_EMAILS = [
+  'fabiandickson14@gmail.com',
+  'dicksonfabian82@gmail.com',
+  'dicksonfabian14@gmail.com',
+];
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return AUTHORIZED_ADMIN_EMAILS.includes(email.toLowerCase().trim());
+}
+

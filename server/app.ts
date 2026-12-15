@@ -868,6 +868,20 @@ export function createNovaApp(options: { enableVite?: boolean; dataFilePath?: st
     }
   });
 
+  app.post('/api/auth/google', (req, res) => {
+    try {
+      const { email = '', name = '' } = req.body ?? {};
+      const { user, token } = userAuth.authenticateGoogleUser(String(email), String(name));
+      recordAudit(user.name, 'Google Device Sign-In / Verification', user.email, 'Info');
+      res.json({
+        token,
+        user: { id: user.id, email: user.email, name: user.name },
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Google authentication failed.' });
+    }
+  });
+
   app.post('/api/auth/logout', userAuth.requireUserAuth, (req: AuthedUserRequest, res) => {
     if (req.workspaceUser?.jti) {
       userAuth.revokeToken(req.workspaceUser.jti);

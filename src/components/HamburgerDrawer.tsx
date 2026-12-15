@@ -23,13 +23,15 @@ import {
 } from 'lucide-react';
 import { AI_TOOLS } from '../data/tools';
 import { ROUTE_TO_THEME, TOOL_THEMES } from '../styles/toolThemes';
-import type { ActiveRoute, EcosystemRoute, ThemeId, ToolId } from '../types/nova';
+import { isAdminEmail } from '../types/nova';
+import type { ActiveRoute, EcosystemRoute, ThemeId, ToolId, WorkspaceUser } from '../types/nova';
 
 interface HamburgerDrawerProps {
   open: boolean;
   activeRoute: ActiveRoute;
   onClose: () => void;
   onSelectRoute: (route: ActiveRoute) => void;
+  workspaceUser: WorkspaceUser | null;
 }
 
 export const TOOL_ICONS: Record<ToolId, typeof MessageSquare> = {
@@ -52,6 +54,7 @@ export function HamburgerDrawer({
   activeRoute,
   onClose,
   onSelectRoute,
+  workspaceUser,
 }: HamburgerDrawerProps) {
   useEffect(() => {
     if (!open) return;
@@ -231,31 +234,33 @@ export function HamburgerDrawer({
             </div>
           </div>
 
-          <div className="border-t border-white/10 pt-4">
-            <p className="px-2 text-xs font-semibold text-[#9CB0D4]">Administration</p>
-            <button
-              type="button"
-              onClick={() => choose('admin')}
-              className={`mt-2 flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all ${
-                activeRoute === 'admin'
-                  ? 'border-[#FB923C]/55 bg-[#1B140C] text-[#FFF8EB]'
-                  : 'border-white/12 bg-[#0F162B] text-[#E2ECFF] hover:border-[#FB923C]/45'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FB923C]/15 text-[#FB923C]">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold">Admin Dashboard</span>
-                  <span className="block text-[11px] text-[#9CB0D4]">
-                    AI Model Control &amp; RBAC
+          {isAdminEmail(workspaceUser?.email) && (
+            <div className="border-t border-white/10 pt-4">
+              <p className="px-2 text-xs font-semibold text-[#9CB0D4]">Administration</p>
+              <button
+                type="button"
+                onClick={() => choose('admin')}
+                className={`mt-2 flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all ${
+                  activeRoute === 'admin'
+                    ? 'border-[#FB923C]/55 bg-[#1B140C] text-[#FFF8EB]'
+                    : 'border-white/12 bg-[#0F162B] text-[#E2ECFF] hover:border-[#FB923C]/45'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FB923C]/15 text-[#FB923C]">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold">Admin Dashboard</span>
+                    <span className="block text-[11px] text-[#9CB0D4]">
+                      AI Model Control &amp; RBAC
+                    </span>
                   </span>
                 </span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-[#9CB0D4]" aria-hidden="true" />
-            </button>
-          </div>
+                <ChevronRight className="h-4 w-4 text-[#9CB0D4]" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
     </div>

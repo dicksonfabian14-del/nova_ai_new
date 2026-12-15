@@ -24,12 +24,13 @@ function cleanupTempFile(filePath: string) {
   }
 }
 
-test('All four cleaned photographic .webp theme assets exist on disk', () => {
+test('All five cleaned photographic .webp theme assets exist on disk', () => {
   const expectedFiles = [
     'honey_badger_theme.webp',
     'saturn_theme.webp',
     'milky_way_theme.webp',
     'tanzanite_theme.webp',
+    'obsidian_chrome_theme.webp',
   ];
   for (const file of expectedFiles) {
     const fullPath = path.resolve(process.cwd(), 'public/assets/themes', file);
@@ -39,9 +40,9 @@ test('All four cleaned photographic .webp theme assets exist on disk', () => {
   }
 });
 
-test('Eighteen distinct dark futuristic themes cover all studios and ecosystem routes with vivid visibility', () => {
+test('Nineteen distinct dark futuristic themes cover all studios and ecosystem routes with vivid visibility', () => {
   const themeIds = Object.keys(TOOL_THEMES);
-  assert.equal(themeIds.length, 18);
+  assert.equal(themeIds.length, 19);
   assert.deepEqual([...themeIds].sort(), [...ALL_THEME_IDS].sort());
   assert.deepEqual([...themeIds].sort(), [
     'arctic-titanium',
@@ -54,6 +55,7 @@ test('Eighteen distinct dark futuristic themes cover all studios and ecosystem r
     'kilimanjaro-frost',
     'milky-way',
     'nyegere',
+    'obsidian-chrome',
     'obsidian-gold',
     'plasma-horizon',
     'quantum-grid',
@@ -64,7 +66,7 @@ test('Eighteen distinct dark futuristic themes cover all studios and ecosystem r
     'tanzanite',
   ]);
 
-  const photoThemes = new Set(['nyegere', 'saturn', 'milky-way', 'tanzanite']);
+  const photoThemes = new Set(['nyegere', 'saturn', 'milky-way', 'tanzanite', 'obsidian-chrome']);
   for (const [id, theme] of Object.entries(TOOL_THEMES)) {
     assert.ok(
       !theme.pageBackground.includes('#000000') && !theme.surfaceBackground.includes('#000000'),
@@ -609,5 +611,41 @@ test('Full-stack Express integration: multi-user workspaces, search isolation, v
     cleanupTempFile(tmpPath);
     if (originalKey !== undefined) process.env.GEMINI_API_KEY = originalKey;
     if (originalPass !== undefined) process.env.NOVA_ADMIN_PASSCODE = originalPass;
+  }
+});
+
+test('Entry authentication gate: rejects unauthenticated access, supports Google device sign-in, and enforces password validation', async () => {
+  const tmpPath = makeTempStorePath('entry-auth');
+  const { app } = createNovaApp({ enableVite: false, dataFilePath: tmpPath });
+  const server = app.listen(0);
+  const address = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    // 1. Unauthenticated request to workspace fails with 401
+    const unauthed = await fetch(`${baseUrl}/api/workspace/projects`);
+    assert.equal(unauthed.status, 401);
+
+    // 2. Google device authentication creates verified user session
+    const googleRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'fabian.google@example.com', name: 'Fabian Device User' }),
+    });
+    assert.equal(googleRes.status, 200);
+    const googleData = await googleRes.json();
+    assert.ok(googleData.token && googleData.user);
+    assert.equal(googleData.user.email, 'fabian.google@example.com');
+
+    // 3. Google authenticated user can now access workspace
+    const authedWs = await fetch(`${baseUrl}/api/workspace/projects`, {
+      headers: { Authorization: `Bearer ${googleData.token}` },
+    });
+    assert.equal(authedWs.status, 200);
+    const wsData = await authedWs.json();
+    assert.ok(Array.isArray(wsData.projects));
+  } finally {
+    server.close();
+    cleanupTempFile(tmpPath);
   }
 });

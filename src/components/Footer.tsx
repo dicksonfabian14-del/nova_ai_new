@@ -1,11 +1,13 @@
-import type { ActiveRoute } from '../types/nova';
+import { isAdminEmail } from '../types/nova';
+import type { ActiveRoute, WorkspaceUser } from '../types/nova';
 import { useNovaTheme } from '../context/ThemeContext';
 
 interface FooterProps {
   onNavigate: (route: ActiveRoute) => void;
+  workspaceUser: WorkspaceUser | null;
 }
 
-export function Footer({ onNavigate }: FooterProps) {
+export function Footer({ onNavigate, workspaceUser }: FooterProps) {
   const theme = useNovaTheme('milky-way');
   return (
     <footer
@@ -48,13 +50,15 @@ export function Footer({ onNavigate }: FooterProps) {
           >
             Deep Research
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('admin')}
-            className="transition-colors hover:text-[#F3F7FF]"
-          >
-            Admin Console
-          </button>
+          {isAdminEmail(workspaceUser?.email) && (
+            <button
+              type="button"
+              onClick={() => onNavigate('admin')}
+              className="transition-colors hover:text-[#F3F7FF]"
+            >
+              Admin Console
+            </button>
+          )}
         </div>
       </div>
     </footer>

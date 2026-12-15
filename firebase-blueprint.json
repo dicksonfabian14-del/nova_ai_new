@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "users": {
+      "prefix": "users",
+      "fields": [
+        {"name": "uid", "type": "string", "description": "Firebase Auth UID"},
+        {"name": "email", "type": "string", "description": "User email address"},
+        {"name": "displayName", "type": "string", "description": "User display name"},
+        {"name": "role", "type": "string", "description": "User role: admin or user"},
+        {"name": "createdAt", "type": "string", "description": "ISO timestamp"}
+      ]
+    },
+    "nova_conversations": {
+      "prefix": "threads",
+      "fields": [
+        {"name": "id", "type": "string", "description": "Thread ID"},
+        {"name": "ownerId", "type": "string", "description": "User UID"},
+        {"name": "title", "type": "string", "description": "Thread title"},
+        {"name": "model", "type": "string", "description": "Active AI model ID"},
+        {"name": "messages", "type": "array", "description": "List of messages"},
+        {"name": "updatedAt", "type": "string", "description": "ISO timestamp"}
+      ]
+    },
+    "nova_memories": {
+      "prefix": "mems",
+      "fields": [
+        {"name": "id", "type": "string", "description": "Memory ID"},
+        {"name": "ownerId", "type": "string", "description": "User UID"},
+        {"name": "category", "type": "string", "description": "Category"},
+        {"name": "title", "type": "string", "description": "Title"},
+        {"name": "content", "type": "string", "description": "Content"},
+        {"name": "pinned", "type": "boolean", "description": "Pinned status"},
+        {"name": "updatedAt", "type": "string", "description": "ISO timestamp"}
+      ]
+    },
+    "nova_projects": {
+      "prefix": "projs",
+      "fields": [
+        {"name": "id", "type": "string", "description": "Project ID"},
+        {"name": "ownerId", "type": "string", "description": "User UID"},
+        {"name": "name", "type": "string", "description": "Project name"},
+        {"name": "description", "type": "string", "description": "Description"},
+        {"name": "archived", "type": "boolean", "description": "Archived flag"},
+        {"name": "folders", "type": "array", "description": "Folders list"},
+        {"name": "files", "type": "array", "description": "Files list"},
+        {"name": "notes", "type": "array", "description": "Notes list"},
+        {"name": "tasks", "type": "array", "description": "Tasks list"},
+        {"name": "documents", "type": "array", "description": "Documents list"},
+        {"name": "conversationIds", "type": "array", "description": "Conversation IDs"},
+        {"name": "activities", "type": "array", "description": "Activities list"},
+        {"name": "updatedAt", "type": "string", "description": "ISO timestamp"}
+      ]
+    }
+  },
+  "securityRules": {
+    "version": "2",
+    "service": "cloud.firestore",
+    "rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isAuthenticated() {\n      return request.auth != null;\n    }\n    function isOwner(userId) {\n      return isAuthenticated() && request.auth.uid == userId;\n    }\n    function isAdmin() {\n      return isAuthenticated() && (\n        request.auth.token.email == 'sesm7981@gmail.com' ||\n        request.auth.token.email == 'amara@nova.ai'\n      );\n    }\n\n    match /users/{userId} {\n      allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());\n    }\n\n    match /nova_conversations/{threadId} {\n      allow read, write: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid || request.resource.data.ownerId == request.auth.uid || isAdmin());\n    }\n\n    match /nova_memories/{memId} {\n      allow read, write: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid || request.resource.data.ownerId == request.auth.uid || isAdmin());\n    }\n\n    match /nova_projects/{projId} {\n      allow read, write: if isAuthenticated() && (resource == null || resource.data.ownerId == request.auth.uid || request.resource.data.ownerId == request.auth.uid || isAdmin());\n    }\n  }\n}"
+  }
+}

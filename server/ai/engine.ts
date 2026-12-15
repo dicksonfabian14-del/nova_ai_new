@@ -48,8 +48,8 @@ function isRetryableError(err: unknown): boolean {
 
 async function withTimeoutAndRetry<T>(
   fn: () => Promise<T>,
-  timeoutMs = 25000,
-  maxRetries = 1
+  timeoutMs = 30000,
+  maxRetries = 3
 ): Promise<T> {
   let attempt = 0;
   let lastError: unknown;
@@ -65,7 +65,7 @@ async function withTimeoutAndRetry<T>(
     } catch (err) {
       lastError = err;
       if (attempt < maxRetries && isRetryableError(err)) {
-        const delayMs = 400 * Math.pow(2, attempt);
+        const delayMs = 800 * Math.pow(2, attempt); // 800ms, 1600ms, 3200ms
         await new Promise((r) => setTimeout(r, delayMs));
         attempt += 1;
         continue;
