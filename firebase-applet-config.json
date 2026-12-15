@@ -1,12 +1,8 @@
 {
-  "projectId": "gen-lang-client-0158451905",
-  "appId": "1:130716370308:web:e2e0d6f2a669915d5989d1",
-  "apiKey": "AIzaSyDsRSnYzNgmMdqCn409-FKRC0rXM_tH6jo",
-  "authDomain": "gen-lang-client-0158451905.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-novaainew-69f1b3a1-8c7d-4e15-ba47-9adafedc324e",
-  "storageBucket": "gen-lang-client-0158451905.firebasestorage.app",
-  "messagingSenderId": "130716370308",
-  "measurementId": "",
-  "oAuthClientId": "130716370308-b3c2nrnivnh8ds5dn01avhhf8pc2kc3o.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "analog-veld-cv9wh",
+  "appId": "1:464961778566:web:f554ff4cfd48202e35b207",
+  "apiKey": "AIzaSyA8aUlcoajWJ5C94nS9zIGQ1cBvSaK1S8c",
+  "authDomain": "analog-veld-cv9wh.firebaseapp.com",
+  "storageBucket": "analog-veld-cv9wh.firebasestorage.app",
+  "messagingSenderId": "464961778566"
 }
